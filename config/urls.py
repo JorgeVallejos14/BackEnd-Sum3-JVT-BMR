@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import path
+from django.urls import path, include
 
 from pasteleria import views
 
@@ -36,6 +36,7 @@ urlpatterns = [
         views.comprobante,
         name="comprobante"
     ),
+    path("api/", include("api_catalogo.urls")),
 ]
 
 
