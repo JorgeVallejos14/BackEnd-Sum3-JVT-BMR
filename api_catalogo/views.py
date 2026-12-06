@@ -1,5 +1,4 @@
 from rest_framework import generics
-from rest_framework.authentication import BasicAuthentication  # TEMPORAL: se cambia por JWT en el Commit 3
 from rest_framework.permissions import AllowAny
 from pasteleria.models import Linea, Producto
 from .permissions import LecturaPublicaEscrituraStaff
@@ -14,7 +13,6 @@ class LineaListView(generics.ListAPIView):
 
 class ProductoBaseMixin:
     serializer_class = ProductoSerializer
-    authentication_classes = [BasicAuthentication]  # TEMPORAL
     permission_classes = [LecturaPublicaEscrituraStaff]
 
     def get_queryset(self):

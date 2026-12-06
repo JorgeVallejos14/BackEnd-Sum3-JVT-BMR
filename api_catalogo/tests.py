@@ -1,3 +1,7 @@
+import base64
+from datetime import timedelta
+from django.utils import timezone
+from rest_framework_simplejwt.tokens import AccessToken
 import tempfile
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -160,3 +164,85 @@ class ApiCatalogoPublicaTests(APITestCase):
         r = self.client.post('/api/lineas/', {'nombre': 'Nueva'}, format='json')
         self.assertEqual(r.status_code, 405)
         self.assertFalse(Linea.objects.filter(nombre='Nueva').exists())
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class ApiJWTTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        linea = Linea.objects.create(nombre='Tortas')
+        cls.producto = crear_producto('Torta de mil hojas', linea)
+        cls.cocina = User.objects.create_user('cocina', password='Inacap.2026', is_staff=True)
+        cls.cliente = User.objects.create_user('cliente', password='Inacap.2026')
+
+    def pedir_tokens(self, username, password='Inacap.2026'):
+        return self.client.post('/api/token/', {'username': username, 'password': password}, format='json')
+
+    def autenticar(self, username):
+        access = self.pedir_tokens(username).json()['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+
+    def url(self):
+        return f'/api/productos/{self.producto.pk}/'
+
+    def test_obtener_access_y_refresh(self):
+        r = self.pedir_tokens('cocina')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('access', r.json())
+        self.assertIn('refresh', r.json())
+
+    def test_password_incorrecta_da_401(self):
+        self.assertEqual(self.pedir_tokens('cocina', 'mala').status_code, 401)
+
+    def test_access_dura_maximo_30_minutos(self):
+        access = AccessToken(self.pedir_tokens('cocina').json()['access'])
+        self.assertLessEqual(access['exp'] - access['iat'], 30 * 60)
+
+    def test_renovar_access(self):
+        refresh = self.pedir_tokens('cocina').json()['refresh']
+        r = self.client.post('/api/token/refresh/', {'refresh': refresh}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('access', r.json())
+
+    def test_publico_sigue_funcionando_sin_token(self):
+        self.assertEqual(self.client.get('/api/productos/').status_code, 200)
+        self.assertEqual(self.client.get('/api/lineas/').status_code, 200)
+
+    def test_patch_sin_token_da_401(self):
+        r = self.client.patch(self.url(), {'stock': 5}, format='json')
+        self.assertEqual(r.status_code, 401)
+
+    def test_patch_con_token_invalido_da_401(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer token-falso')
+        r = self.client.patch(self.url(), {'stock': 5}, format='json')
+        self.assertEqual(r.status_code, 401)
+
+    def test_patch_con_token_vencido_da_401(self):
+        token = AccessToken.for_user(self.cocina)
+        token.set_exp(from_time=timezone.now() - timedelta(hours=1), lifetime=timedelta(minutes=30))
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+        r = self.client.patch(self.url(), {'stock': 5}, format='json')
+        self.assertEqual(r.status_code, 401)
+
+    def test_patch_cliente_con_token_da_403(self):
+        self.autenticar('cliente')
+        r = self.client.patch(self.url(), {'stock': 5}, format='json')
+        self.assertEqual(r.status_code, 403)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.stock, 3)
+
+    def test_patch_cocina_con_token_modifica_producto(self):
+        self.autenticar('cocina')
+        r = self.client.patch(
+            self.url(), {'precio': 21000, 'stock': 9, 'disponible': False}, format='json'
+        )
+        self.assertEqual(r.status_code, 200)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.precio, 21000)
+        self.assertEqual(self.producto.stock, 9)
+        self.assertFalse(self.producto.disponible)
+
+    def test_basic_auth_ya_no_funciona(self):
+        cred = base64.b64encode(b'cocina:Inacap.2026').decode()
+        self.client.credentials(HTTP_AUTHORIZATION=f'Basic {cred}')
+        r = self.client.patch(self.url(), {'stock': 5}, format='json')
+        self.assertEqual(r.status_code, 401)
