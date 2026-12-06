@@ -5,9 +5,19 @@ from django.conf.urls.static import static
 from django.urls import path
 
 from pasteleria import views
+from django.contrib.auth.views import LoginView, LogoutView
+from pasteleria.cuentas import InicioSesionForm, RegistroView
 
 
 urlpatterns = [
+    path("cuentas/registro/", RegistroView.as_view(), name="registro"),
+    path("cuentas/entrar/", LoginView.as_view(
+        template_name="pasteleria/cuenta.html",
+        authentication_form=InicioSesionForm,
+        extra_context={"titulo": "Iniciar sesión"},
+        next_page="catalogo",
+    ), name="login"),
+    path("cuentas/salir/", LogoutView.as_view(next_page="catalogo"), name="logout"),
     path(
         "admin/",
         admin.site.urls
