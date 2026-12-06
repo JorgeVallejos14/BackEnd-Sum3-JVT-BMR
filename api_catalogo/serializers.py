@@ -15,7 +15,8 @@ class ProductoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Producto
-        fields = ['id', 'nombre', 'linea', 'precio', 'stock', 'agotado', 'fotografia']
+        fields = ['id', 'nombre', 'linea', 'precio', 'stock', 'disponible', 'agotado', 'fotografia']
+        read_only_fields = ['id', 'nombre']
 
     def get_agotado(self, obj):
         return obj.stock <= 0
