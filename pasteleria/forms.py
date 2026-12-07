@@ -11,26 +11,16 @@ class EncargoForm(forms.ModelForm):
         model = Encargo
 
         fields = [
-            "nombre_comprador",
-            "correo",
             "fecha_retiro",
             "cantidad",
         ]
 
         labels = {
-            "nombre_comprador": "Nombre completo",
-            "correo": "Correo electrónico",
             "fecha_retiro": "Fecha de retiro",
             "cantidad": "Cantidad de unidades",
         }
 
         widgets = {
-            "nombre_comprador": forms.TextInput(
-                attrs={"class": "form-control"}
-            ),
-            "correo": forms.EmailInput(
-                attrs={"class": "form-control"}
-            ),
             "fecha_retiro": forms.DateInput(
                 attrs={
                     "class": "form-control",

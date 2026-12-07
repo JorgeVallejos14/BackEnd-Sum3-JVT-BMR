@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
@@ -46,6 +47,11 @@ class Producto(models.Model):
 
 
 class Encargo(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="encargos",
+    )
     producto = models.ForeignKey(
         Producto,
         on_delete=models.CASCADE,

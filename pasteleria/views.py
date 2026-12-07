@@ -1,4 +1,6 @@
 
+from django.contrib.auth.views import redirect_to_login
+from django.urls import reverse
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
@@ -64,6 +66,10 @@ def detalle_producto(request, producto_id):
 
 
 def crear_encargo(request, producto_id):
+    if not request.user.is_authenticated:
+        detalle = reverse("detalle_producto", args=[producto_id])
+        return redirect_to_login(detalle, login_url="login")
+
     producto = get_object_or_404(
         Producto.objects.select_related("linea"),
         id=producto_id,
@@ -98,6 +104,9 @@ def crear_encargo(request, producto_id):
 
                 if actualizados == 1:
                     encargo = form.save(commit=False)
+                    encargo.usuario = request.user
+                    encargo.nombre_comprador = request.user.first_name.strip() or request.user.get_username()
+                    encargo.correo = request.user.email
                     encargo.producto = producto
                     encargo.save()
 

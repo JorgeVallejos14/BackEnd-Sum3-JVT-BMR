@@ -1,3 +1,4 @@
+from datetime import timedelta
 from secrets import token_urlsafe
 
 from django.contrib.auth import get_user_model
@@ -60,19 +61,92 @@ class CuentasTests(TestCase):
                 self.assertIn(campo, pagina.context["form"].errors)
         self.assertFalse(get_user_model().objects.exists())
 
-    def test_catalogo_detalle_y_encargo_publicos(self):
-        producto = Producto.objects.create(nombre="Mil hojas", precio=2800, stock=2,
-                                            linea=Linea.objects.create(nombre="Tortas"))
-        detalle = reverse("detalle_producto", args=[producto.pk])
-        self.assertContains(self.client.get(reverse("catalogo")), producto.nombre)
-        self.assertContains(self.client.get(detalle), "Realizar encargo")
-        pagina = self.client.post(reverse("crear_encargo", args=[producto.pk]), {
-            "nombre_comprador": "Ana", "correo": "ana@example.org",
-            "fecha_retiro": timezone.localdate(), "cantidad": 2,
+
+class EncargosTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.clave = token_urlsafe(20)
+        cls.usuario = get_user_model().objects.create_user(
+            username="amapola", first_name="Florencia", email="flor@example.org",
+            password=cls.clave,
+        )
+        cls.producto = Producto.objects.create(
+            nombre="Mil hojas", precio=2800, stock=2,
+            linea=Linea.objects.create(nombre="Tortas"),
+        )
+
+    def setUp(self):
+        self.detalle = reverse("detalle_producto", args=[self.producto.pk])
+        self.compra = reverse("crear_encargo", args=[self.producto.pk])
+        self.datos = {"fecha_retiro": timezone.localdate(), "cantidad": 2}
+
+    def test_visitante_vuelve_al_producto_sin_confirmar_compra(self):
+        self.assertContains(self.client.get(reverse("catalogo")), self.producto.nombre)
+        detalle = self.client.get(self.detalle)
+        self.assertContains(detalle, self.compra)
+        self.assertNotContains(detalle, 'name="cantidad"')
+        inicio = reverse("login") + "?next=" + self.detalle
+        self.assertRedirects(self.client.get(self.compra), inicio)
+        self.assertRedirects(self.client.post(self.compra, self.datos), inicio)
+        pagina = self.client.get(inicio)
+        self.assertContains(pagina, f'name="next" value="{self.detalle}"')
+        respuesta = self.client.post(inicio, {
+            "username": self.usuario.username, "password": self.clave,
+            "next": pagina.context["next"],
+        }, follow=True)
+        self.assertRedirects(respuesta, self.detalle)
+        self.assertEqual(list(respuesta.context["form"].fields), ["fecha_retiro", "cantidad"])
+        self.assertFalse(Encargo.objects.exists())
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.stock, 2)
+
+    def test_compra_comprobante_y_listado_admin(self):
+        otra = get_user_model().objects.create_superuser(username="personal")
+        self.client.force_login(self.usuario)
+        pagina = self.client.post(self.compra, {
+            **self.datos, "usuario": otra.pk, "nombre_comprador": "Falso",
+            "correo": "falso@example.org",
         }, follow=True)
         encargo = Encargo.objects.get()
-        self.assertRedirects(pagina, reverse("comprobante", args=[encargo.codigo]))
-        self.assertContains(pagina, str(encargo.codigo))
-        producto.refresh_from_db()
-        self.assertEqual(producto.stock, 0)
-        self.assertContains(self.client.get(detalle), "Agotado por hoy")
+        self.assertEqual(encargo.usuario, self.usuario)
+        self.assertEqual(encargo.nombre_comprador, self.usuario.first_name)
+        self.assertEqual(encargo.correo, self.usuario.email)
+        comprobante = reverse("comprobante", args=[encargo.codigo])
+        self.assertRedirects(pagina, comprobante)
+        for dato in (str(encargo.codigo), "Florencia", "flor@example.org", "Mil hojas", "$5.600"):
+            self.assertContains(self.client.get(comprobante), dato)
+        self.assertEqual(Encargo.objects.count(), 1)
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.stock, 0)
+        self.assertContains(self.client.get(self.detalle), "Agotado por hoy")
+        self.client.force_login(otra)
+        lista = self.client.get(reverse("admin:pasteleria_encargo_changelist"))
+        self.assertContains(lista, "amapola")
+
+    def test_nombre_alternativo(self):
+        self.usuario.first_name = ""
+        self.usuario.save(update_fields=["first_name"])
+        self.client.force_login(self.usuario)
+        self.client.post(self.compra, self.datos)
+        self.assertEqual(Encargo.objects.get().nombre_comprador, "amapola")
+
+    def test_rechaza_cantidades_fechas_y_productos_invalidos(self):
+        self.client.force_login(self.usuario)
+        for cantidad, dias, stock, disponible, campo in [
+            (0, 0, 2, True, "cantidad"), (4, 0, 5, True, "cantidad"),
+            (1, -1, 2, True, "fecha_retiro"), (3, 0, 2, True, "cantidad"),
+            (1, 0, 0, True, "cantidad"), (1, 0, 2, False, None),
+        ]:
+            with self.subTest(cantidad=cantidad, dias=dias, stock=stock, disponible=disponible):
+                Producto.objects.filter(pk=self.producto.pk).update(stock=stock, disponible=disponible)
+                pagina = self.client.post(self.compra, {
+                    "fecha_retiro": timezone.localdate() + timedelta(days=dias),
+                    "cantidad": cantidad,
+                })
+                if campo:
+                    self.assertIn(campo, pagina.context["form"].errors)
+                else:
+                    self.assertEqual(pagina.status_code, 404)
+                self.producto.refresh_from_db()
+                self.assertEqual(self.producto.stock, stock)
+                self.assertFalse(Encargo.objects.exists())

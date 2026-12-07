@@ -39,6 +39,7 @@ class ProductoAdmin(admin.ModelAdmin):
 class EncargoAdmin(admin.ModelAdmin):
     list_display = (
         "codigo",
+        "usuario",
         "producto",
         "nombre_comprador",
         "cantidad",

@@ -74,13 +74,16 @@
 
         <hr>
 
-        {% if producto.stock > 0 %}
+        {% if producto.stock > 0 and not user.is_authenticated %}
+            <a class="btn btn-primary" href="{% url 'crear_encargo' producto.id %}">
+                Iniciar sesión para encargar
+            </a>
+        {% elif producto.stock > 0 %}
 
             <h2 class="h4">Realizar encargo</h2>
 
             <p>
-                Completa tus datos para retirar tu pedido
-                en nuestra pastelería.
+                Elige la fecha de retiro y la cantidad de unidades.
             </p>
 
             <form
