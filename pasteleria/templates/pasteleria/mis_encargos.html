@@ -1,0 +1,34 @@
+{% extends "pasteleria/base.html" %}
+
+{% block title %}Mis encargos | Pastelería{% endblock %}
+
+{% block content %}
+<h1 class="h2 mb-4">Mis encargos</h1>
+{% if encargos %}
+    <div class="table-responsive">
+        <table class="table table-striped align-middle" aria-label="Mis encargos">
+            <thead>
+                <tr>
+                    <th>Código</th><th>Producto</th><th>Cantidad</th>
+                    <th>Fecha de retiro</th><th>Total</th><th>Comprobante</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for encargo in encargos %}
+                    <tr>
+                        <td>{{ encargo.codigo }}</td>
+                        <td>{{ encargo.producto.nombre }}</td>
+                        <td>{{ encargo.cantidad }}</td>
+                        <td>{{ encargo.fecha_retiro|date:"d/m/Y" }}</td>
+                        <td class="text-nowrap">{{ encargo.total_clp }} CLP</td>
+                        <td><a href="{% url 'comprobante' encargo.codigo %}">Ver comprobante</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>Todavía no tienes encargos realizados.</p>
+    <a href="{% url 'catalogo' %}">Volver al catálogo</a>
+{% endif %}
+{% endblock %}

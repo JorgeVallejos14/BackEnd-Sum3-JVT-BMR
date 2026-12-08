@@ -150,3 +150,61 @@ class EncargosTests(TestCase):
                 self.producto.refresh_from_db()
                 self.assertEqual(self.producto.stock, stock)
                 self.assertFalse(Encargo.objects.exists())
+
+class PrivacidadEncargosTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.clave = token_urlsafe(20)
+        cls.clientes = [
+            get_user_model().objects.create_user(username=nombre, password=cls.clave)
+            for nombre in ("cliente1", "cliente2")
+        ]
+        producto = Producto.objects.create(nombre="Torta de nuez", precio=3500,
+                                           linea=Linea.objects.create(nombre="Tortas"))
+        for cliente in cls.clientes:
+            for cantidad in (1, 2):
+                Encargo.objects.create(usuario=cliente, producto=producto, cantidad=cantidad,
+                                       nombre_comprador=cliente.username, correo=f"{cliente}@example.org",
+                                       fecha_retiro=timezone.localdate())
+
+    def test_login_y_menu(self):
+        ruta = reverse("mis_encargos")
+        self.assertNotContains(self.client.get(reverse("catalogo")), "Mis encargos")
+        inicio = reverse("login") + "?next=" + ruta
+        self.assertRedirects(self.client.get(ruta), inicio)
+        pagina = self.client.post(inicio, {"username": "cliente1", "password": self.clave}, follow=True)
+        self.assertRedirects(pagina, ruta)
+        self.assertContains(self.client.get(reverse("catalogo")), "Mis encargos")
+
+    def test_listas_y_comprobantes_por_cuenta(self):
+        for cliente in self.clientes:
+            self.client.force_login(cliente)
+            pagina = self.client.get(reverse("mis_encargos"))
+            filas = pagina.content.decode()
+            propios = list(cliente.encargos.order_by("-pk"))
+            self.assertLess(filas.index(str(propios[0].codigo)), filas.index(str(propios[1].codigo)))
+            for encargo in propios:
+                enlace = reverse("comprobante", args=[encargo.codigo])
+                self.assertContains(pagina, enlace)
+                self.assertContains(pagina, encargo.producto.nombre)
+                self.assertContains(pagina, f"<td>{encargo.cantidad}</td>", html=True)
+                self.assertContains(pagina, encargo.fecha_retiro.strftime("%d/%m/%Y"))
+                self.assertContains(pagina, "$7.000 CLP" if encargo.cantidad == 2 else "$3.500 CLP")
+                self.assertContains(self.client.get(enlace), str(encargo.codigo))
+            for ajeno in Encargo.objects.exclude(usuario=cliente):
+                self.assertNotContains(pagina, str(ajeno.codigo))
+                respuesta = self.client.get(reverse("comprobante", args=[ajeno.codigo]))
+                self.assertEqual(respuesta.status_code, 404)
+                self.assertNotIn(ajeno.correo.encode(), respuesta.content)
+
+    def test_comprobante_privado_y_codigo_inexistente(self):
+        pedido = Encargo.objects.first()
+        ruta = reverse("comprobante", args=[pedido.codigo])
+        self.assertRedirects(self.client.get(ruta), reverse("login") + "?next=" + ruta)
+        self.client.force_login(pedido.usuario)
+        inexistente = reverse("comprobante", args=["00000000-0000-0000-0000-000000000000"])
+        self.assertEqual(self.client.get(inexistente).status_code, 404)
+
+    def test_lista_vacia(self):
+        self.client.force_login(get_user_model().objects.create_user(username="nuevo"))
+        self.assertContains(self.client.get(reverse("mis_encargos")), "Todavía no tienes encargos realizados")

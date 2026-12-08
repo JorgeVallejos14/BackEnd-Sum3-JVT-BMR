@@ -10,6 +10,7 @@ from pasteleria.cuentas import InicioSesionForm, RegistroView
 
 
 urlpatterns = [
+    path("mis-encargos/", views.mis_encargos, name="mis_encargos"),
     path("cuentas/registro/", RegistroView.as_view(), name="registro"),
     path("cuentas/entrar/", LoginView.as_view(
         template_name="pasteleria/cuenta.html",
