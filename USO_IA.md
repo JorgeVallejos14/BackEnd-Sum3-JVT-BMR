@@ -25,7 +25,7 @@ Usé ChatGPT para organizar los pasos de la entrega. Codex revisó los commits y
 
 ## Taller final — Jorge Vallejos
 
-Pendiente de confirmación por Jorge. La declaración de Copilot del inicio del archivo corresponde a la Sumativa 3.
+Usé Claude para planificar y organizar bien los paso a paso del orden de mis commits y también se uso como apoyo para poder usar bien PythonAnywhere.
 
 ## Comprobación de PythonAnywhere
 
