@@ -1,6 +1,6 @@
 
 from django import forms
-from django.utils import timezone
+from .encargos import validar_fecha_retiro
 
 from .models import Encargo
 
@@ -40,11 +40,7 @@ class EncargoForm(forms.ModelForm):
     def clean_fecha_retiro(self):
         fecha = self.cleaned_data["fecha_retiro"]
 
-        if fecha < timezone.localdate():
-            raise forms.ValidationError(
-                "La fecha de retiro no puede ser anterior a hoy."
-            )
-
+        validar_fecha_retiro(fecha)
         return fecha
 
     def clean_cantidad(self):

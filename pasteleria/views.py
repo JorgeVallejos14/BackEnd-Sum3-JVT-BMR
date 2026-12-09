@@ -2,10 +2,10 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.urls import reverse
-from django.db import transaction
-from django.db.models import F
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .encargos import registrar_encargo
 from .forms import EncargoForm
 from .models import Linea, Producto, Encargo
 
@@ -86,42 +86,13 @@ def crear_encargo(request, producto_id):
     form = EncargoForm(request.POST)
 
     if form.is_valid():
-        cantidad = form.cleaned_data["cantidad"]
-
-        if producto.stock < cantidad:
-            form.add_error(
-                "cantidad",
-                f"Solo quedan {producto.stock} unidades disponibles."
-            )
-        else:
-            with transaction.atomic():
-                actualizados = Producto.objects.filter(
-                    pk=producto.pk,
-                    disponible=True,
-                    stock__gte=cantidad,
-                ).update(
-                    stock=F("stock") - cantidad
-                )
-
-                if actualizados == 1:
-                    encargo = form.save(commit=False)
-                    encargo.usuario = request.user
-                    encargo.nombre_comprador = request.user.first_name.strip() or request.user.get_username()
-                    encargo.correo = request.user.email
-                    encargo.producto = producto
-                    encargo.save()
-
-                    return redirect(
-                        "comprobante",
-                        codigo=encargo.codigo,
-                    )
-
+        try:
+            encargo = registrar_encargo(request.user, producto, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error("cantidad", error)
             producto.refresh_from_db()
-
-            form.add_error(
-                "cantidad",
-                f"Solo quedan {producto.stock} unidades disponibles."
-            )
+        else:
+            return redirect("comprobante", codigo=encargo.codigo)
 
     return render(
         request,

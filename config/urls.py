@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import path
+from django.urls import include, path
 
 from pasteleria import views
 from django.contrib.auth.views import LoginView, LogoutView
@@ -10,6 +10,7 @@ from pasteleria.cuentas import InicioSesionForm, RegistroView
 
 
 urlpatterns = [
+    path("api/encargos/", include("api_encargos.urls")),
     path("mis-encargos/", views.mis_encargos, name="mis_encargos"),
     path("cuentas/registro/", RegistroView.as_view(), name="registro"),
     path("cuentas/entrar/", LoginView.as_view(

@@ -10,3 +10,7 @@ Usé ChatGPT para organizar los requisitos y pedí a Codex que revisara cómo fu
 ## Taller final — Mis encargos y comprobantes
 
 Usé ChatGPT para ordenar los requisitos y le pedí a Codex que revisara las vistas y los datos de la pastelería. Elegí conservar los encargos históricos y usar productos del catálogo para los dos clientes de prueba. Codex agregó la página Mis encargos y su enlace en el menú, limitó cada comprobante a su comprador, preparó los datos y escribió y ejecutó las pruebas de acceso con distintas cuentas.
+
+## Taller final — API privada de encargos
+
+Usé ChatGPT para ordenar los requisitos y pedí a Codex que revisara mi rama y la configuración JWT de Jorge. Decidí mantener las rutas de tokens en la parte de Jorge. Codex escribió el módulo de encargos, extrajo la operación de stock que comparten el sitio y la API y preparó y ejecutó las pruebas con tokens y una base separada.
