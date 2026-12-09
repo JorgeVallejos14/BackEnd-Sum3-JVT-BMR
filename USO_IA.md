@@ -26,3 +26,7 @@ Usé ChatGPT para organizar los pasos de la entrega. Codex revisó los commits y
 ## Taller final — Jorge Vallejos
 
 Pendiente de confirmación por Jorge. La declaración de Copilot del inicio del archivo corresponde a la Sumativa 3.
+
+## Comprobación de PythonAnywhere
+
+Pedí a Codex que comparara el sitio público con main. Codex revisó el catálogo, el administrador y las API por HTTPS, documentó las diferencias y preparó el comando completar_demo. Ensayó las migraciones y la carga dos veces en una copia local de la base de la rama de Jorge. El acceso al panel del alojamiento quedó pendiente.

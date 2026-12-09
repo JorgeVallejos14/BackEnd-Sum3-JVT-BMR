@@ -5,7 +5,7 @@ Bastián Madariaga y Jorge Vallejos Torrejón
 
 El sitio permite consultar el catálogo, reservar productos y revisar los comprobantes de la cuenta. La API ofrece el mismo flujo a clientes externos. Usamos Python, Django 6.1.4, Django REST Framework, Simple JWT, SQLite, Pillow y Bootstrap.
 
-**Publicación** — Pendiente de verificar el dominio HTTPS y la persistencia en el servidor.
+**Sitio en PythonAnywhere** — [Abrir Pastelería](https://jorgeyork06.pythonanywhere.com/). El 9 de diciembre de 2026 respondían el catálogo y la API de productos. Queda pendiente publicar las cuentas y la API de encargos de main y verificar la persistencia.
 
 ## Ejecución local en Windows
 
@@ -78,7 +78,7 @@ El servidor debe ejecutar config.wsgi:application con las dependencias instalada
 | DJANGO_CSRF_TRUSTED_ORIGINS | Origen HTTPS completo del sitio |
 | DJANGO_DATA_DIR | Ruta absoluta de un directorio persistente externo al repositorio |
 
-Con el volumen montado y la aplicación detenida, ejecuta una vez por despliegue desde la raíz del proyecto.
+Para un servidor nuevo con almacenamiento vacío y la aplicación detenida, ejecuta desde la raíz del proyecto lo siguiente. Si ya hay datos, sigue la sección de actualización al final del documento.
 
 ~~~sh
 python preparar_datos.py
@@ -90,3 +90,22 @@ python manage.py check --deploy
 El inicializador copia la SQLite y las fotos que falten. Conserva los archivos existentes entre versiones. Mantén una copia de seguridad del volumen y utiliza una sola instancia de la aplicación con SQLite. Configura /static/ para servir staticfiles/ y /media/ para servir únicamente la subcarpeta media/ del volumen. Mantén la base y la clave fuera de las rutas públicas.
 
 Verifica el certificado, el acceso al panel con estilos, las fotografías, los formularios y las dos APIs. Tras reiniciar, compara cuentas, códigos de pedidos, stock y fotos. Revisa HSTS para subdominios y precarga solo con el alcance del dominio confirmado.
+
+## Actualizar el sitio existente de PythonAnywhere
+
+1. En Web, identifica el código, el virtualenv, el archivo WSGI y los directorios de estáticos y multimedia. Con el mismo entorno que usa WSGI, confirma el archivo SQLite real y MEDIA_ROOT. Comprueba la rama, el commit y los cambios locales con git status y git log -1. Si los datos viven dentro del repositorio, evita actualizar ese directorio en el sitio.
+2. Pausa las escrituras. En una carpeta privada fuera del código y de las rutas web, guarda una copia coherente de SQLite mediante sqlite3.Connection.backup, el directorio media, WSGI y la configuración del panel. Comprueba PRAGMA integrity_check y compara cuentas, permisos, pedidos, UUID, stock y fotos. Mantén la versión anterior disponible para volver atrás.
+3. Clona main en otra carpeta. Instala requirements.txt en un entorno compatible con el Python de la aplicación. Usa una copia de los datos del servidor en un directorio persistente separado. Antes de migrar, confirma que DJANGO_DATA_DIR apunta a esa copia y que contiene db.sqlite3 y media. Compara el resultado de showmigrations y migrate --plan con el esquema existente. Si hay pedidos adicionales sin dueño, revisa su atribución antes de aplicar 0003, que vincula los pedidos antiguos a una cuenta histórica inactiva.
+4. Con las mismas variables en consola y WSGI, ejecuta los comandos siguientes sobre esa copia revisada.
+
+~~~sh
+python manage.py migrate --noinput
+python manage.py completar_demo
+python manage.py check --deploy
+python manage.py collectstatic --noinput
+~~~
+
+El comando completar_demo conserva los pedidos existentes y completa hasta dos por cliente, descontando stock. Si una cuenta coincide por nombre pero sus credenciales o perfil no corresponden a la demostración, detiene la operación para revisión.
+
+5. Configura DJANGO_DEBUG=0, DJANGO_ALLOWED_HOSTS=jorgeyork06.pythonanywhere.com y DJANGO_CSRF_TRUSTED_ORIGINS=https://jorgeyork06.pythonanywhere.com. Mantén la clave privada fuera de Git. Verifica permisos, datos y fotos antes de cambiar WSGI y el virtualenv. Actualiza las rutas /static/ y /media/ en Web. Pulsa Reload y revisa los registros de errores.
+6. Verifica que /cuentas/registro/ responda 200, /mis-encargos/ redirija al inicio de sesión y /api/encargos/ devuelva 401 sin token. Prueba ambos clientes, la compra, la renovación y el bloqueo del pedido ajeno. Repite la comparación de datos y fotos tras un segundo Reload. Si falla el cambio, restaura la configuración y el directorio de datos anteriores antes de reabrir las escrituras.
