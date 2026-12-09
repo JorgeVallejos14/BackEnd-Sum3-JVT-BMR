@@ -14,3 +14,7 @@ Usé ChatGPT para ordenar los requisitos y le pedí a Codex que revisara las vis
 ## Taller final — API privada de encargos
 
 Usé ChatGPT para ordenar los requisitos y pedí a Codex que revisara mi rama y la configuración JWT de Jorge. Decidí mantener las rutas de tokens en la parte de Jorge. Codex escribió el módulo de encargos, extrajo la operación de stock que comparten el sitio y la API y preparó y ejecutó las pruebas con tokens y una base separada.
+
+## Taller final — Integración
+
+Pedí a Codex que integrara las dos ramas conservando los commits y los datos. Codex resolvió los conflictos de configuración, rutas y dependencias, ajustó la redirección HTTPS y HSTS y comprobó las pruebas de ambas APIs, la renovación de tokens y el stock en un entorno local.
