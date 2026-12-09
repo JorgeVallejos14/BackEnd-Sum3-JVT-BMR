@@ -5,7 +5,7 @@ Bastián Madariaga y Jorge Vallejos Torrejón
 
 El sitio permite consultar el catálogo, reservar productos y revisar los comprobantes de la cuenta. La API ofrece el mismo flujo a clientes externos. Usamos Python, Django 6.1.4, Django REST Framework, Simple JWT, SQLite, Pillow y Bootstrap.
 
-**Sitio en PythonAnywhere** — [Abrir Pastelería](https://jorgeyork06.pythonanywhere.com/). El 9 de diciembre de 2026 respondían el catálogo y la API de productos. Queda pendiente publicar las cuentas y la API de encargos de main y verificar la persistencia.
+**Sitio en PythonAnywhere** — [Abrir Pastelería](https://jorgeyork06.pythonanywhere.com/). El 9 de diciembre de 2026 se verificaron por HTTPS el catálogo, las cuentas, Mis encargos, los comprobantes privados, la compra por API con JWT y Django Admin.
 
 ## Ejecución local en Windows
 

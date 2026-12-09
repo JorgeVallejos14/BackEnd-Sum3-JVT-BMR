@@ -21,7 +21,7 @@ Pedí a Codex que integrara las dos ramas conservando los commits y los datos. C
 
 ## Taller final — Documentación y preparación del servidor
 
-Usé ChatGPT para organizar los pasos de la entrega. Codex revisó los commits y las opciones de configuración, integró los cambios en main, anonimizó los pedidos antiguos y preparó el script de carga y los ejemplos del README. También ejecutó las pruebas locales de compra, privacidad, renovación JWT y conservación de los datos entre procesos. La comprobación del sitio público queda pendiente.
+Usé ChatGPT para organizar los pasos de la entrega. Codex revisó los commits y las opciones de configuración, integró los cambios en main, anonimizó los pedidos antiguos y preparó el script de carga y los ejemplos del README. También ejecutó las pruebas locales de compra, privacidad, renovación JWT y conservación de los datos entre procesos. La comprobación pública se realizó en la etapa de despliegue.
 
 ## Taller final — Jorge Vallejos
 
@@ -29,4 +29,4 @@ Pendiente de confirmación por Jorge. La declaración de Copilot del inicio del 
 
 ## Comprobación de PythonAnywhere
 
-Pedí a Codex que comparara el sitio público con main. Codex revisó el catálogo, el administrador y las API por HTTPS, documentó las diferencias y preparó el comando completar_demo. Ensayó las migraciones y la carga dos veces en una copia local de la base de la rama de Jorge. El acceso al panel del alojamiento quedó pendiente.
+Pedí a Codex que comparara el sitio público con main. Codex revisó el catálogo, el administrador y las API por HTTPS, documentó las diferencias y preparó el comando completar_demo. Ensayó las migraciones y la carga dos veces en una copia local de la base de la rama de Jorge. Con acceso autorizado al panel, Codex respaldó los datos y la configuración, actualizó el código, aplicó las migraciones sobre la base existente y verificó por HTTPS el registro, la compra con JWT, el stock y la privacidad de los comprobantes.
