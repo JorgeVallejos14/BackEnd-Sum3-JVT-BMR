@@ -18,3 +18,11 @@ Usé ChatGPT para ordenar los requisitos y pedí a Codex que revisara mi rama y 
 ## Taller final — Integración
 
 Pedí a Codex que integrara las dos ramas conservando los commits y los datos. Codex resolvió los conflictos de configuración, rutas y dependencias, ajustó la redirección HTTPS y HSTS y comprobó las pruebas de ambas APIs, la renovación de tokens y el stock en un entorno local.
+
+## Taller final — Documentación y preparación del servidor
+
+Usé ChatGPT para organizar los pasos de la entrega. Codex revisó los commits y las opciones de configuración, integró los cambios en main, anonimizó los pedidos antiguos y preparó el script de carga y los ejemplos del README. También ejecutó las pruebas locales de compra, privacidad, renovación JWT y conservación de los datos entre procesos. La comprobación del sitio público queda pendiente.
+
+## Taller final — Jorge Vallejos
+
+Pendiente de confirmación por Jorge. La declaración de Copilot del inicio del archivo corresponde a la Sumativa 3.
